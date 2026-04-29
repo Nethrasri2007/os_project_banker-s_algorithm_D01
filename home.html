@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Aetheris Banker's Algorithm | Advanced Deadlock Simulator</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, 'SF Pro Text', sans-serif;
+        }
+
+        body {
+            background: radial-gradient(circle at 10% 30%, #101924, #070b12);
+            margin: 0;
+            padding: 2rem 1.5rem;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* Glassmorphism core */
+        .sim-card {
+            max-width: 1480px;
+            width: 100%;
+            background: rgba(18, 25, 35, 0.68);
+            backdrop-filter: blur(14px);
+            border-radius: 2.5rem;
+            box-shadow: 0 30px 50px -20px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(69, 128, 128, 0.35);
+            overflow: hidden;
+            transition: all 0.2s ease;
+        }
+
+        .header {
+            background: rgba(10, 20, 28, 0.7);
+            backdrop-filter: blur(8px);
+            padding: 1.2rem 2rem;
+            border-bottom: 2px solid #2fd0b3;
+            text-align: center;
+        }
+
+        .header h1 {
+            margin: 0;
+            font-weight: 700;
+            font-size: 1.9rem;
+            background: linear-gradient(135deg, #e0f2fe, #6ccfbc);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            letter-spacing: -0.3px;
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .header p {
+            margin: 0.4rem 0 0;
+            color: #c2dcf5;
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+
+        .content {
+            padding: 1.8rem 2rem;
+        }
+
+        /* Dimension cockpit */
+        .dim-panel {
+            background: rgba(22, 32, 44, 0.7);
+            backdrop-filter: blur(4px);
+            border-radius: 1.8rem;
+            padding: 1.2rem 1.5rem;
+            margin-bottom: 2rem;
+            border: 1px solid rgba(62, 128, 128, 0.4);
+            display: flex;
+            flex-wrap: wrap;
+            align-items: flex-end;
+            gap: 1.5rem;
+            justify-content: space-between;
+        }
+
+        .dim-group {
+            display: flex;
+            gap: 1.5rem;
+            flex-wrap: wrap;
+        }
+
+        .dim-item {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .dim-item label {
+            font-weight: 600;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #cae3fa;
+        }
+
+        .dim-item input {
+            background: #0e171f;
+            border: 1px solid #2c5c66;
+            padding: 10px 16px;
+            border-radius: 44px;
+            color: #f0f9fc;
+            font-weight: 500;
+            width: 140px;
+            transition: 0.2s;
+        }
+
+        .dim-item input:focus {
+            border-color: #2fd0b3;
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(47, 208, 179, 0.3);
+        }
+
+        /* ALL BUTTONS NOW HAVE THE SAME UNIFIED COLOR */
+        button {
+            background: #2c6e6b;
+            border: none;
+            padding: 10px 26px;
+            border-radius: 44px;
+            font-weight: 600;
+            color: white;
+            cursor: pointer;
+            transition: 0.2s;
+            font-size: 0.85rem;
+            backdrop-filter: blur(2px);
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+        }
+
+        button:hover {
+            background: #3f8a86;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 18px rgba(0, 0, 0, 0.3);
+        }
+
+        /* Remove any distinct button styles so all buttons share same color */
+        .btn-primary,
+        .btn-secondary,
+        .btn-warning {
+            background: #2c6e6b;
+        }
+
+        .btn-primary:hover,
+        .btn-secondary:hover,
+        .btn-warning:hover {
+            background: #3f8a86;
+        }
+
+        /* three boxes modern */
+        .three-boxes {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .matrix-box {
+            flex: 1;
+            min-width: 260px;
+            background: rgba(12, 22, 32, 0.7);
+            backdrop-filter: blur(8px);
+            border-radius: 1.8rem;
+            padding: 1.2rem;
+            border: 1px solid rgba(72, 152, 144, 0.5);
+            transition: all 0.2s;
+        }
+
+        .matrix-box h3 {
+            margin: 0 0 1rem 0;
+            font-weight: 700;
+            font-size: 1.1rem;
+            color: #e1fef4;
+            border-left: 4px solid #2fd0b3;
+            padding-left: 12px;
+        }
+
+        .matrix-scroll {
+            overflow-x: auto;
+            max-height: 320px;
+            overflow-y: auto;
+        }
+
+        .input-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 10px;
+            align-items: center;
+        }
+
+        .row-label {
+            font-weight: 700;
+            width: 44px;
+            font-size: 0.8rem;
+            background: #1a3340;
+            padding: 6px 0;
+            border-radius: 40px;
+            text-align: center;
+            color: #e0f7f0;
+        }
+
+        .matrix-cell {
+            width: 72px;
+            padding: 8px 4px;
+            text-align: center;
+            background: #0b141c;
+            border: 1px solid #2c6b70;
+            border-radius: 20px;
+            font-weight: 500;
+            color: #ecf9fc;
+            transition: 0.1s;
+        }
+
+        .matrix-cell:focus {
+            border-color: #2fd0b3;
+            box-shadow: 0 0 0 2px #298074;
+            outline: none;
+        }
+
+        .avail-flex {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 14px;
+            margin-top: 12px;
+        }
+
+        .avail-item {
+            background: #10232e;
+            padding: 8px 16px;
+            border-radius: 48px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .avail-item span {
+            color: #e8f2f5;
+            font-weight: 500;
+        }
+
+        .action-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 18px;
+            justify-content: center;
+            margin: 1.2rem 0 0.8rem;
+        }
+
+        /* Snapshot premium */
+        .snapshot-section {
+            background: rgba(8, 18, 26, 0.7);
+            border-radius: 1.8rem;
+            padding: 1.2rem;
+            margin-top: 1.8rem;
+            border: 1px solid rgba(57, 128, 118, 0.5);
+            backdrop-filter: blur(5px);
+        }
+
+        .snapshot-title {
+            font-weight: 800;
+            font-size: 1.1rem;
+            margin-bottom: 1rem;
+            color: #eefaff;
+        }
+
+        .result-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.8rem;
+            border-radius: 1.2rem;
+            overflow: hidden;
+        }
+
+        .result-table th,
+        .result-table td {
+            border: 1px solid #2a534f;
+            padding: 10px 6px;
+            text-align: center;
+            background: #0e1b24;
+            color: #f0fafc;
+        }
+
+        .result-table th {
+            background: #1b3f48;
+            font-weight: 800;
+            color: #fffff2;
+        }
+
+        .status-card {
+            background: rgba(15, 38, 48, 0.7);
+            border-radius: 1.5rem;
+            padding: 1rem 1.5rem;
+            margin: 1rem 0;
+            border-left: 5px solid #2fd0b3;
+            font-family: monospace;
+            backdrop-filter: blur(4px);
+            color: #eef3f6;
+        }
+
+        .danger-card {
+            border-left-color: #ff8466;
+            background: rgba(80, 30, 30, 0.4);
+        }
+
+        .safe-text {
+            color: #6effe0;
+            font-weight: bold;
+        }
+
+        .unsafe-text {
+            color: #ffbc99;
+            font-weight: bold;
+        }
+
+        .request-area {
+            background: rgba(12, 22, 32, 0.65);
+            border-radius: 1.8rem;
+            padding: 1.3rem;
+            margin-top: 1.2rem;
+            border: 1px solid rgba(72, 152, 144, 0.5);
+        }
+
+        .request-area h3 {
+            margin: 0 0 12px 0;
+            font-size: 1rem;
+            color: #dafef4;
+        }
+
+        .req-flex {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            align-items: flex-end;
+        }
+
+        .req-group {
+            flex: 1;
+            min-width: 170px;
+        }
+
+        .req-group label {
+            font-weight: 600;
+            display: block;
+            margin-bottom: 6px;
+            font-size: 0.75rem;
+            color: #d1edff;
+        }
+
+        .req-group input {
+            width: 100%;
+            background: #0a131c;
+            border: 1px solid #28666e;
+            padding: 10px 16px;
+            border-radius: 44px;
+            color: #f3fcf9;
+        }
+
+        footer {
+            font-size: 0.7rem;
+            text-align: center;
+            padding: 1rem;
+            color: #b3cddd;
+            background: rgba(0, 0, 0, 0.3);
+            border-top: 1px solid #2b5a5a;
+        }
+
+        @media (max-width: 880px) {
+            .content {
+                padding: 1.2rem;
+            }
+
+            .matrix-cell {
+                width: 58px;
+            }
+        }
+
+        .glow-text {
+            text-shadow: 0 0 6px #2ecfaf60;
+        }
+
+        #safetyStatusText,
+        #safeSeqText,
+        #verdictMsg,
+        #availDisplaySpan,
+        .status-card strong,
+        .request-area strong {
+            color: #eef5f8;
+        }
+
+        .status-card strong {
+            color: #daf2f0;
+        }
+
+        #verdictMsg {
+            color: #f0f8f2;
+            font-weight: 500;
+        }
+
+        .avail-flex strong {
+            color: #c4ecf0;
+        }
+
+        .dim-item input::placeholder {
+            color: #9bb7ca;
+        }
+
+        .matrix-cell::placeholder {
+            color: #8faec0;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="sim-card">
+        <div class="header">
+            <h1>BANKER'S SIMULATOR</h1>
+            <p>Deadlock Avoidance • Resource Allocation • Predictive Safety Engine</p>
+        </div>
+
+        <div class="content">
+            <!-- Dimension control panel -->
+            <div class="dim-panel">
+                <div class="dim-group">
+                    <div class="dim-item">
+                        <label>🧩 PROCESSES (n)</label>
+                        <input type="number" id="procCount" min="1" max="10" value="4" step="1">
+                    </div>
+                    <div class="dim-item">
+                        <label>⚙️ RESOURCE TYPES (m)</label>
+                        <input type="number" id="resCount" min="1" max="6" value="3" step="1">
+                    </div>
+                    <button id="openBoxesBtn">✨ GENERATE MATRICES</button>
+                    <button id="resetEverythingBtn">♻️ FACTORY RESET</button>
+                </div>
+            </div>
+
+            <!-- Dynamic 3-box container -->
+            <div id="threeBoxesContainer" style="display: none;"></div>
+
+            <!-- Control Buttons -->
+            <div id="actionButtons" style="display: none;" class="action-bar">
+                <button id="createTableBtn">📊 COMMIT & ANALYZE SNAPSHOT</button>
+                <button id="safetyCheckBtn">🔐 RUN SAFETY ALGORITHM</button>
+                <button id="randomFillBtn">🎲 RANDOM SCENARIO</button>
+            </div>
+
+            <!-- snapshot panel -->
+            <div id="snapshotArea" style="display: none;" class="snapshot-section">
+                <div class="snapshot-title">📌 SYSTEM STATE SNAPSHOT</div>
+                <div style="overflow-x: auto;">
+                    <table id="snapshotTable" class="result-table">
+                        <thead>
+                            <tr>
+                                <th>Process</th>
+                                <th>Allocation</th>
+                                <th>Max</th>
+                                <th>Need</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+                <div class="avail-flex"
+                    style="margin-top: 16px; background:#05222b70; padding: 10px 16px; border-radius: 44px;">
+                    <strong>📀 Available Vector:</strong> <span id="availDisplaySpan">[ — ]</span>
+                </div>
+            </div>
+
+            <!-- dynamic status -->
+            <div id="statusCard" class="status-card">
+                <strong>🛡️ SAFETY STATUS:</strong> <span id="safetyStatusText">⚡ Not evaluated</span><br>
+                <strong>🔗 SAFE EXECUTION SEQUENCE:</strong> <span id="safeSeqText">—</span>
+            </div>
+
+            <!-- request simulator -->
+            <div class="request-area">
+                <h3>📨 REQUEST ADDITIONAL RESOURCES</h3>
+                <div class="req-flex">
+                    <div class="req-group">
+                        <label>🎯 PROCESS ID (0 .. n-1):</label>
+                        <input type="number" id="reqProcId" min="0" value="0" step="1">
+                    </div>
+                    <div class="req-group" style="flex:2;">
+                        <label>📦 REQUEST VECTOR (comma separated, m values):</label>
+                        <input type="text" id="reqVectorInput" placeholder="e.g., 1,0,2">
+                    </div>
+                    <button id="simulateReqBtn">🔮 TEST & EXECUTE REQUEST</button>
+                </div>
+                <div id="requestVerdict"
+                    style="margin-top: 16px; background:#08161f70; border-radius: 1.2rem; padding: 12px 18px; backdrop-filter: blur(2px);">
+                    <strong>📢 VERDICT:</strong> <span id="verdictMsg">Ready for simulation</span>
+                </div>
+            </div>
+        </div>
+        <footer>Banker's Algorithm • Deadlock avoidance simulator with predictive granting & safe state validation
+        </footer>
+    </div>
+
+    <script>
+        // Global state
+        let n = 4, m = 3;
+        let Allocation = [], Max = [], Available = [], Need = [];
+        let tableCreated = false;
+
+        function recomputeNeed() {
+            Need = Array(n).fill().map(() => Array(m).fill(0));
+            for (let i = 0; i < n; i++)
+                for (let j = 0; j < m; j++)
+                    Need[i][j] = Math.max(0, Max[i][j] - Allocation[i][j]);
+        }
+
+        // Safety algorithm (Banker's)
+        function isSafeState(availVec, allocMatrix, needMatrix) {
+            let work = [...availVec];
+            let finish = new Array(n).fill(false);
+            let safeSeq = [];
+            let progress;
+            do {
+                progress = false;
+                for (let i = 0; i < n; i++) {
+                    if (!finish[i]) {
+                        let canRun = true;
+                        for (let j = 0; j < m; j++) if (needMatrix[i][j] > work[j]) { canRun = false; break; }
+                        if (canRun) {
+                            for (let j = 0; j < m; j++) work[j] += allocMatrix[i][j];
+                            finish[i] = true;
+                            safeSeq.push(i);
+                            progress = true;
+                        }
+                    }
+                }
+            } while (progress);
+            return { safe: finish.every(v => v === true), sequence: safeSeq };
+        }
+
+        function renderSnapshotTable() {
+            const tbody = document.querySelector('#snapshotTable tbody');
+            if (!tbody) return;
+            tbody.innerHTML = '';
+            for (let i = 0; i < n; i++) {
+                const row = tbody.insertRow();
+                row.insertCell(0).innerText = `P${i}`;
+                row.insertCell(1).innerText = `[ ${Allocation[i].join(', ')} ]`;
+                row.insertCell(2).innerText = `[ ${Max[i].join(', ')} ]`;
+                row.insertCell(3).innerText = `[ ${Need[i].join(', ')} ]`;
+            }
+            document.getElementById('availDisplaySpan').innerHTML = `[ ${Available.join(', ')} ]`;
+        }
+
+        function updateSafetyUI() {
+            if (!tableCreated) {
+                document.getElementById('safetyStatusText').innerHTML = '⚠️ No active snapshot. Click COMMIT.';
+                document.getElementById('safeSeqText').innerHTML = '—';
+                document.getElementById('statusCard').classList.remove('danger-card');
+                return;
+            }
+            const { safe, sequence } = isSafeState(Available, Allocation, Need);
+            const statusSpan = document.getElementById('safetyStatusText');
+            const seqSpan = document.getElementById('safeSeqText');
+            const card = document.getElementById('statusCard');
+            if (safe) {
+                statusSpan.innerHTML = '<span class="safe-text">✅ SYSTEM IS SAFE — no deadlock risk</span>';
+                seqSpan.innerHTML = `<span class="safe-text">P${sequence.join(' → P')}</span>`;
+                card.classList.remove('danger-card');
+            } else {
+                statusSpan.innerHTML = '<span class="unsafe-text">⚠️ UNSAFE STATE — potential deadlock detected</span>';
+                seqSpan.innerHTML = '<span class="unsafe-text">No feasible safe sequence</span>';
+                card.classList.add('danger-card');
+            }
+        }
+
+        function collectValuesFromBoxes() {
+            let newAlloc = Array(n).fill().map(() => Array(m).fill(0));
+            let newMax = Array(n).fill().map(() => Array(m).fill(0));
+            let newAvail = Array(m).fill(0);
+            for (let i = 0; i < n; i++)
+                for (let j = 0; j < m; j++) {
+                    const allocVal = document.getElementById(`alloc_${i}_${j}`);
+                    if (allocVal) newAlloc[i][j] = parseInt(allocVal.value) || 0;
+                    const maxVal = document.getElementById(`max_${i}_${j}`);
+                    if (maxVal) newMax[i][j] = parseInt(maxVal.value) || 0;
+                }
+            for (let j = 0; j < m; j++) {
+                const availVal = document.getElementById(`avail_${j}`);
+                if (availVal) newAvail[j] = parseInt(availVal.value) || 0;
+            }
+            Allocation = newAlloc;
+            Max = newMax;
+            Available = newAvail;
+            recomputeNeed();
+        }
+
+        function commitSnapshot() {
+            if (!document.getElementById(`alloc_0_0`)) {
+                alert("❌ Please generate matrices first using 'GENERATE MATRICES'.");
+                return;
+            }
+            collectValuesFromBoxes();
+            tableCreated = true;
+            renderSnapshotTable();
+            document.getElementById('snapshotArea').style.display = 'block';
+            updateSafetyUI();
+            document.getElementById('verdictMsg').innerHTML = '✅ Snapshot committed. system state locked.';
+        }
+
+        function safetyCheckOnly() {
+            if (!tableCreated) { alert("⚠️ No table. Click 'COMMIT & ANALYZE' first."); return; }
+            updateSafetyUI();
+            document.getElementById('verdictMsg').innerHTML = '⚙️ Safety analysis completed.';
+        }
+
+        // random scenario generator (preserves initial zero behavior but still random)
+        function randomScenario() {
+            if (!document.getElementById(`alloc_0_0`)) { alert("Generate matrices first."); return; }
+            let newAlloc = Array(n).fill().map(() => Array(m).fill(0));
+            let newMax = Array(n).fill().map(() => Array(m).fill(0));
+            for (let i = 0; i < n; i++) {
+                for (let j = 0; j < m; j++) {
+                    let maxVal = Math.floor(Math.random() * 8) + 1;
+                    let allocVal = Math.floor(Math.random() * (maxVal + 1));
+                    newAlloc[i][j] = allocVal;
+                    newMax[i][j] = maxVal;
+                }
+            }
+            let newAvail = [];
+            for (let j = 0; j < m; j++) {
+                newAvail[j] = Math.floor(Math.random() * 6) + 1;
+            }
+            for (let i = 0; i < n; i++) {
+                for (let j = 0; j < m; j++) {
+                    const allocField = document.getElementById(`alloc_${i}_${j}`);
+                    if (allocField) allocField.value = newAlloc[i][j];
+                    const maxField = document.getElementById(`max_${i}_${j}`);
+                    if (maxField) maxField.value = newMax[i][j];
+                }
+            }
+            for (let j = 0; j < m; j++) {
+                const availField = document.getElementById(`avail_${j}`);
+                if (availField) availField.value = newAvail[j];
+            }
+            commitSnapshot();
+            document.getElementById('verdictMsg').innerHTML = '🎲 Randomized resource allocation loaded.';
+        }
+
+        function simulateRequest() {
+            if (!tableCreated) {
+                alert("❌ Commit a system snapshot first (COMMIT & ANALYZE).");
+                return;
+            }
+            const procId = parseInt(document.getElementById('reqProcId').value);
+            if (isNaN(procId) || procId < 0 || procId >= n) {
+                document.getElementById('verdictMsg').innerHTML = `❌ Invalid PID. Must be 0..${n - 1}.`;
+                return;
+            }
+            let reqStr = document.getElementById('reqVectorInput').value.trim();
+            if (reqStr === "") {
+                document.getElementById('verdictMsg').innerHTML = `⚠️ Enter request vector (${m} comma-separated). Example: "1,0,2"`;
+                return;
+            }
+            let parts = reqStr.split(',').map(x => parseInt(x.trim()));
+            if (parts.length !== m || parts.some(isNaN)) {
+                document.getElementById('verdictMsg').innerHTML = `❌ Request must have exactly ${m} integers.`;
+                return;
+            }
+            let requestVec = parts;
+
+            for (let j = 0; j < m; j++) {
+                if (requestVec[j] > Need[procId][j]) {
+                    document.getElementById('verdictMsg').innerHTML = `🚫 REJECTED: Request exceeds max need for P${procId}. Need = [${Need[procId].join(', ')}]`;
+                    return;
+                }
+            }
+            for (let j = 0; j < m; j++) {
+                if (requestVec[j] > Available[j]) {
+                    document.getElementById('verdictMsg').innerHTML = `⏸️ WAITING: Insufficient resources. Avail [${Available.join(', ')}] < Request [${requestVec.join(', ')}]`;
+                    return;
+                }
+            }
+
+            let tempAlloc = Allocation.map(row => [...row]);
+            let tempAvail = [...Available];
+            for (let j = 0; j < m; j++) {
+                tempAlloc[procId][j] += requestVec[j];
+                tempAvail[j] -= requestVec[j];
+            }
+            let tempNeed = Max.map((row, idx) => row.map((val, jdx) => val - tempAlloc[idx][jdx]));
+            const { safe, sequence } = isSafeState(tempAvail, tempAlloc, tempNeed);
+
+            if (safe) {
+                for (let j = 0; j < m; j++) {
+                    Allocation[procId][j] += requestVec[j];
+                    Available[j] -= requestVec[j];
+                }
+                recomputeNeed();
+                for (let i = 0; i < n; i++) {
+                    for (let j = 0; j < m; j++) {
+                        const allocField = document.getElementById(`alloc_${i}_${j}`);
+                        if (allocField) allocField.value = Allocation[i][j];
+                        const maxField = document.getElementById(`max_${i}_${j}`);
+                        if (maxField) maxField.value = Max[i][j];
+                    }
+                }
+                for (let j = 0; j < m; j++) {
+                    const availField = document.getElementById(`avail_${j}`);
+                    if (availField) availField.value = Available[j];
+                }
+                renderSnapshotTable();
+                updateSafetyUI();
+                const seqMsg = sequence.length ? ` Safe sequence: P${sequence.join('→P')}` : '';
+                document.getElementById('verdictMsg').innerHTML = `✅ GRANTED: Request [${requestVec.join(', ')}] for P${procId}. System remains SAFE.${seqMsg}`;
+            } else {
+                document.getElementById('verdictMsg').innerHTML = `⛔ DENIED: Granting request would lead to UNSAFE state (deadlock risk). Request rejected.`;
+            }
+        }
+
+        // ALL MATRICES INITIALIZED TO ZERO (no default values)
+        function createThreeBoxes() {
+            let newN = parseInt(document.getElementById('procCount').value);
+            let newM = parseInt(document.getElementById('resCount').value);
+            if (isNaN(newN) || newN < 1) newN = 1;
+            if (isNaN(newM) || newM < 1) newM = 1;
+            if (newN > 12) newN = 12;
+            if (newM > 8) newM = 8;
+            n = newN;
+            m = newM;
+
+            // Reset to zeros
+            Allocation = Array(n).fill().map(() => Array(m).fill(0));
+            Max = Array(n).fill().map(() => Array(m).fill(0));
+            Available = Array(m).fill(0);
+            recomputeNeed();
+            tableCreated = false;
+            document.getElementById('snapshotArea').style.display = 'none';
+            document.getElementById('safetyStatusText').innerHTML = '— Not evaluated —';
+            document.getElementById('safeSeqText').innerHTML = '—';
+
+            const container = document.getElementById('threeBoxesContainer');
+            container.style.display = 'flex';
+            container.innerHTML = '';
+            container.className = 'three-boxes';
+
+            // Allocation box (all zeros)
+            const allocBox = document.createElement('div');
+            allocBox.className = 'matrix-box';
+            allocBox.innerHTML = '<h3>📤 ALLOCATION [Current Hold]</h3><div class="matrix-scroll" id="allocScroll"></div>';
+            const allocScroll = allocBox.querySelector('#allocScroll');
+            for (let i = 0; i < n; i++) {
+                const rowDiv = document.createElement('div'); rowDiv.className = 'input-row';
+                const label = document.createElement('span'); label.className = 'row-label'; label.innerText = `P${i}`;
+                rowDiv.appendChild(label);
+                for (let j = 0; j < m; j++) {
+                    const inp = document.createElement('input'); inp.type = 'number'; inp.value = '0';
+                    inp.placeholder = `R${j}`; inp.className = 'matrix-cell'; inp.id = `alloc_${i}_${j}`;
+                    rowDiv.appendChild(inp);
+                }
+                allocScroll.appendChild(rowDiv);
+            }
+
+            // Max box (all zeros)
+            const maxBox = document.createElement('div');
+            maxBox.className = 'matrix-box';
+            maxBox.innerHTML = '<h3>📈 MAXIMUM [Claim]</h3><div class="matrix-scroll" id="maxScroll"></div>';
+            const maxScroll = maxBox.querySelector('#maxScroll');
+            for (let i = 0; i < n; i++) {
+                const rowDiv = document.createElement('div'); rowDiv.className = 'input-row';
+                const label = document.createElement('span'); label.className = 'row-label'; label.innerText = `P${i}`;
+                rowDiv.appendChild(label);
+                for (let j = 0; j < m; j++) {
+                    const inp = document.createElement('input'); inp.type = 'number'; inp.value = '0';
+                    inp.placeholder = `R${j}`; inp.className = 'matrix-cell'; inp.id = `max_${i}_${j}`;
+                    rowDiv.appendChild(inp);
+                }
+                maxScroll.appendChild(rowDiv);
+            }
+
+            // Available vector (all zeros)
+            const availBox = document.createElement('div');
+            availBox.className = 'matrix-box';
+            availBox.innerHTML = '<h3>💾 AVAILABLE [Free Resources]</h3><div class="avail-flex" id="availFlexContainer"></div>';
+            const availFlex = availBox.querySelector('#availFlexContainer');
+            for (let j = 0; j < m; j++) {
+                const item = document.createElement('div'); item.className = 'avail-item';
+                const lbl = document.createElement('span'); lbl.innerText = `R${j}:`; lbl.style.fontWeight = '700';
+                const inp = document.createElement('input'); inp.type = 'number'; inp.value = '0';
+                inp.style.width = '80px'; inp.style.padding = '8px'; inp.style.borderRadius = '40px';
+                inp.style.background = '#0b141c'; inp.style.border = '1px solid #2c6b70';
+                inp.style.textAlign = 'center'; inp.style.color = '#f0fafc'; inp.id = `avail_${j}`;
+                item.appendChild(lbl); item.appendChild(inp);
+                availFlex.appendChild(item);
+            }
+            container.appendChild(allocBox);
+            container.appendChild(maxBox);
+            container.appendChild(availBox);
+
+            document.getElementById('actionButtons').style.display = 'flex';
+            tableCreated = false;
+            document.getElementById('snapshotArea').style.display = 'none';
+            const reqProc = document.getElementById('reqProcId');
+            reqProc.max = n - 1;
+            if (parseInt(reqProc.value) >= n) reqProc.value = 0;
+            document.getElementById('verdictMsg').innerHTML = 'Ready. Fill matrices and click COMMIT.';
+        }
+
+        function fullReset() {
+            document.getElementById('procCount').value = 4;
+            document.getElementById('resCount').value = 3;
+            n = 4; m = 3;
+            Allocation = Array(4).fill().map(() => Array(3).fill(0));
+            Max = Array(4).fill().map(() => Array(3).fill(0));
+            Available = [0, 0, 0];
+            recomputeNeed();
+            createThreeBoxes();
+            document.getElementById('snapshotArea').style.display = 'none';
+            document.getElementById('safetyStatusText').innerHTML = '— Not evaluated —';
+            document.getElementById('safeSeqText').innerHTML = '—';
+            document.getElementById('verdictMsg').innerHTML = 'Factory reset complete. All values set to 0.';
+            document.getElementById('reqVectorInput').value = '';
+            document.getElementById('statusCard').classList.remove('danger-card');
+            tableCreated = false;
+        }
+
+        // Event listeners
+        document.getElementById('openBoxesBtn').addEventListener('click', createThreeBoxes);
+        document.getElementById('resetEverythingBtn').addEventListener('click', fullReset);
+        document.getElementById('createTableBtn').addEventListener('click', commitSnapshot);
+        document.getElementById('safetyCheckBtn').addEventListener('click', safetyCheckOnly);
+        document.getElementById('simulateReqBtn').addEventListener('click', simulateRequest);
+        document.getElementById('randomFillBtn').addEventListener('click', randomScenario);
+
+        window.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('procCount').value = 4;
+            document.getElementById('resCount').value = 3;
+            createThreeBoxes();
+            // No initial demo values — everything stays ZERO as requested
+            // The matrices will remain all zeros, no auto-commit.
+        });
+    </script>
+</body>
+
+</html>
